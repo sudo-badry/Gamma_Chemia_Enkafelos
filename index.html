@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chemia Enkafalos γ</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #070913;
+            --card-bg: rgba(18, 24, 43, 0.65);
+            --card-border: rgba(255, 255, 255, 0.1);
+            --primary-glow: #00f2fe;
+            --secondary-glow: #4facfe;
+            --accent-purple: #7000ff;
+            --correct-color: #10b981;
+            --wrong-color: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Particle Canvas */
+        #particle-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* Sticky Control Header */
+        .sticky-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(7, 9, 19, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--card-border);
+            padding: 12px 20px;
+        }
+
+        .nav-content {
+            max-width: 850px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .score-badge {
+            background: linear-gradient(135deg, rgba(0, 242, 254, 0.15), rgba(112, 0, 255, 0.15));
+            border: 1px solid rgba(0, 242, 254, 0.4);
+            padding: 6px 16px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--primary-glow);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.2);
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.05);
+            position: absolute;
+            bottom: 0;
+            left: 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #00f2fe, #7000ff);
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px #00f2fe;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        /* Hero Header */
+        .hero {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .hero-icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 15px;
+            animation: float 4s ease-in-out infinite;
+            filter: drop-shadow(0 0 15px rgba(0, 242, 254, 0.5));
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+
+        .hero h1 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            margin: 0 0 10px;
+            background: linear-gradient(135deg, #00f2fe 0%, #4facfe 50%, #7000ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        /* Quick Jumper Grid */
+        .q-jumper-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 20px;
+            margin-bottom: 30px;
+        }
+
+        .q-dot {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .q-dot:hover {
+            border-color: var(--primary-glow);
+            color: #fff;
+            transform: scale(1.1);
+        }
+
+        .q-dot.answered {
+            background: rgba(0, 242, 254, 0.2);
+            border-color: var(--primary-glow);
+            color: var(--primary-glow);
+        }
+
+        /* Question Cards */
+        .question-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .question-card:hover {
+            border-color: rgba(0, 242, 254, 0.4);
+            box-shadow: 0 20px 40px rgba(0, 242, 254, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .card-header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--primary-glow);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 16px;
+        }
+
+        .question-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin: 0 0 20px 0;
+            line-height: 1.5;
+            color: #ffffff;
+        }
+
+        /* Options */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 14px 20px;
+            color: #e2e8f0;
+            font-size: 0.98rem;
+            font-weight: 500;
+            cursor: pointer;
+            text-align: left;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+        }
+
+        .option-btn:hover {
+            background: rgba(0, 242, 254, 0.08);
+            border-color: rgba(0, 242, 254, 0.4);
+            transform: translateX(4px);
+            color: #fff;
+        }
+
+        .option-btn.selected {
+            background: rgba(112, 0, 255, 0.2);
+            border-color: #7000ff;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(112, 0, 255, 0.3);
+        }
+
+        .option-btn.correct-highlight {
+            background: rgba(16, 185, 129, 0.25) !important;
+            border-color: var(--correct-color) !important;
+            color: #fff !important;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4) !important;
+        }
+
+        .option-btn.wrong-highlight {
+            background: rgba(239, 68, 68, 0.25) !important;
+            border-color: var(--wrong-color) !important;
+            color: #fff !important;
+        }
+
+        .option-letter {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        /* Reveal Section */
+        details {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 18px;
+        }
+
+        summary {
+            background: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+            color: #070913;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            list-style: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 242, 254, 0.3);
+            user-select: none;
+        }
+
+        summary::-webkit-details-marker { display: none; }
+
+        summary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 242, 254, 0.5);
+        }
+
+        .answer-box {
+            margin-top: 18px;
+            padding: 20px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-left: 4px solid var(--correct-color);
+            border-radius: 14px;
+            animation: slideDown 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            color: #d1fae5;
+            line-height: 1.6;
+        }
+
+        .answer-box strong {
+            color: #34d399;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            margin-top: 60px;
+        }
+
+        footer strong { color: var(--text-main); }
+    </style>
+</head>
+<body>
+
+    <!-- Particle Canvas Background -->
+    <canvas id="particle-canvas"></canvas>
+
+    <!-- Sticky Header with Progress Bar -->
+    <div class="sticky-nav">
+        <div class="nav-content">
+            <span style="font-weight:800; color: #fff; display:flex; align-items:center; gap:8px;">
+                🧪 Epistemi Quiz
+            </span>
+            <div class="score-badge" id="score-counter">Revealed: 0 / 25</div>
+        </div>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Hero Title -->
+        <div class="hero">
+            <svg class="hero-icon" viewBox="0 0 24 24" fill="none" stroke="#00f2fe" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M12 21a9 9 0 0 0 9-9c0-1.5-.4-2.8-1.1-4M3 12a9 9 0 0 1 9-9c1.5 0 2.8.4 4 1.1"></path>
+                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse>
+                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(150 12 12)"></ellipse>
+            </svg>
+            <h1>Chemistry & Physics Master</h1>
+            <p>Select your answer, click reveal, and master the concepts!</p>
+
+            <!-- Quick Jumper Grid -->
+            <div class="q-jumper-grid" id="jumper-grid"></div>
+        </div>
+
+        <!-- QUESTION CARDS (1-25) -->
+        <div id="quiz-container">
+
+            <!-- Question 1 -->
+            <div class="question-card" id="q1" data-correct="B">
+                <div class="card-header-badge">
+                    <span>⚡ QUESTION 01</span>
+                </div>
+                <h3 class="question-title">1. Why does an apple turn brown after you cut it?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q1', 'A')"><span class="option-letter">A</span> It absorbs too much water</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q1', 'B')"><span class="option-letter">B</span> Oxygen in the air reacts with substances in the apple</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q1', 'C')"><span class="option-letter">C</span> The apple becomes radioactive</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q1', 'D')"><span class="option-letter">D</span> Its sugar turns into salt</button>
+                </div>
+                <details onclick="onReveal('q1')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Oxygen reacts with substances in the cut apple, causing browning. This process is called oxidation.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 2 -->
+            <div class="question-card" id="q2" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 02</span></div>
+                <h3 class="question-title">2. Which element is found in a diamond and also in the graphite inside a pencil?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q2', 'A')"><span class="option-letter">A</span> Silicon</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q2', 'B')"><span class="option-letter">B</span> Carbon</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q2', 'C')"><span class="option-letter">C</span> Iron</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q2', 'D')"><span class="option-letter">D</span> Calcium</button>
+                </div>
+                <details onclick="onReveal('q2')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Both diamond and graphite are made of carbon. Their atoms are arranged differently, giving them completely different properties.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 3 -->
+            <div class="question-card" id="q3" data-correct="C">
+                <div class="card-header-badge"><span>⚡ QUESTION 03</span></div>
+                <h3 class="question-title">3. Why does salt disappear when you stir it into water?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q3', 'A')"><span class="option-letter">A</span> The salt is destroyed</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q3', 'B')"><span class="option-letter">B</span> The salt changes into water</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q3', 'C')"><span class="option-letter">C</span> Salt particles spread between water particles and form a solution</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q3', 'D')"><span class="option-letter">D</span> The salt turns into a gas</button>
+                </div>
+                <details onclick="onReveal('q3')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: C</strong>
+                        Salt doesn't disappear—it breaks into tiny particles called ions that spread throughout the water.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 4 -->
+            <div class="question-card" id="q4" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 04</span></div>
+                <h3 class="question-title">4. Which substance is responsible for the "fizz" when you open a soft drink?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q4', 'A')"><span class="option-letter">A</span> Oxygen</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q4', 'B')"><span class="option-letter">B</span> Carbon dioxide</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q4', 'C')"><span class="option-letter">C</span> Hydrogen</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q4', 'D')"><span class="option-letter">D</span> Nitrogen</button>
+                </div>
+                <details onclick="onReveal('q4')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Soft drinks contain carbon dioxide dissolved under pressure. When you open the bottle, the gas escapes as bubbles.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 5 -->
+            <div class="question-card" id="q5" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 05</span></div>
+                <h3 class="question-title">5. If you put a metal spoon in hot tea, why does the spoon become hot?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q5', 'A')"><span class="option-letter">A</span> Heat travels through the metal</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q5', 'B')"><span class="option-letter">B</span> The metal produces heat</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q5', 'C')"><span class="option-letter">C</span> The tea changes the metal into a liquid</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q5', 'D')"><span class="option-letter">D</span> The spoon absorbs sunlight</button>
+                </div>
+                <details onclick="onReveal('q5')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        Heat moves through the metal from the hotter tea toward the cooler parts of the spoon via conduction.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 6 -->
+            <div class="question-card" id="q6" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 06</span></div>
+                <h3 class="question-title">6. Which of these substances is most acidic?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q6', 'A')"><span class="option-letter">A</span> Lemon juice</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q6', 'B')"><span class="option-letter">B</span> Pure water</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q6', 'C')"><span class="option-letter">C</span> Baking soda solution</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q6', 'D')"><span class="option-letter">D</span> Soap solution</button>
+                </div>
+                <details onclick="onReveal('q6')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        Lemon juice contains citric acid, giving it a very low pH (around 2).
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 7 -->
+            <div class="question-card" id="q7" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 07</span></div>
+                <h3 class="question-title">7. Why does baking soda make cakes rise?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q7', 'A')"><span class="option-letter">A</span> It produces carbon dioxide gas</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q7', 'B')"><span class="option-letter">B</span> It produces oxygen</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q7', 'C')"><span class="option-letter">C</span> It absorbs all the water</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q7', 'D')"><span class="option-letter">D</span> It turns into sugar</button>
+                </div>
+                <details onclick="onReveal('q7')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        Baking soda reacts with acidic ingredients to produce carbon dioxide gas bubbles that expand and make the cake rise.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 8 -->
+            <div class="question-card" id="q8" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 08</span></div>
+                <h3 class="question-title">8. Which metal is so reactive that it can catch fire when placed in water?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q8', 'A')"><span class="option-letter">A</span> Copper</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q8', 'B')"><span class="option-letter">B</span> Sodium</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q8', 'C')"><span class="option-letter">C</span> Gold</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q8', 'D')"><span class="option-letter">D</span> Silver</button>
+                </div>
+                <details onclick="onReveal('q8')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Sodium reacts violently with water, producing hydrogen gas and heat that can cause ignition.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 9 -->
+            <div class="question-card" id="q9" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 09</span></div>
+                <h3 class="question-title">9. Why is gold used in some electronic devices?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q9', 'A')"><span class="option-letter">A</span> It is extremely heavy</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q9', 'B')"><span class="option-letter">B</span> It is a good conductor and does not corrode easily</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q9', 'C')"><span class="option-letter">C</span> It is magnetic</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q9', 'D')"><span class="option-letter">D</span> It melts easily</button>
+                </div>
+                <details onclick="onReveal('q9')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Gold is an excellent electrical conductor and never rusts or tarnishes, keeping connections clean.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 10 -->
+            <div class="question-card" id="q10" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 10</span></div>
+                <h3 class="question-title">10. What happens when you mix vinegar and baking soda?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q10', 'A')"><span class="option-letter">A</span> They freeze immediately</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q10', 'B')"><span class="option-letter">B</span> They produce carbon dioxide gas</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q10', 'C')"><span class="option-letter">C</span> They produce oxygen gas</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q10', 'D')"><span class="option-letter">D</span> Nothing happens</button>
+                </div>
+                <details onclick="onReveal('q10')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Vinegar (acetic acid) reacts with baking soda (sodium bicarbonate) to create carbon dioxide gas bubbles.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 11 -->
+            <div class="question-card" id="q11" data-correct="C">
+                <div class="card-header-badge"><span>⚡ QUESTION 11</span></div>
+                <h3 class="question-title">11. Which of these is a chemical change?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q11', 'A')"><span class="option-letter">A</span> Ice melting</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q11', 'B')"><span class="option-letter">B</span> Paper being torn</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q11', 'C')"><span class="option-letter">C</span> Iron rusting</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q11', 'D')"><span class="option-letter">D</span> Water boiling</button>
+                </div>
+                <details onclick="onReveal('q11')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: C</strong>
+                        Rusting creates a completely new substance (iron oxide), making it a chemical change.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 12 -->
+            <div class="question-card" id="q12" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 12</span></div>
+                <h3 class="question-title">12. Why does iron rust faster in some places than others?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q12', 'A')"><span class="option-letter">A</span> Rust needs oxygen and water, so humid conditions speed it up</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q12', 'B')"><span class="option-letter">B</span> Iron only rusts in sunlight</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q12', 'C')"><span class="option-letter">C</span> Cold air always causes rust</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q12', 'D')"><span class="option-letter">D</span> Rust is caused by gravity</button>
+                </div>
+                <details onclick="onReveal('q12')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        Moisture and oxygen are essential for the chemical reaction of rusting.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 13 -->
+            <div class="question-card" id="q13" data-correct="C">
+                <div class="card-header-badge"><span>⚡ QUESTION 13</span></div>
+                <h3 class="question-title">13. Which gas do plants take from the atmosphere to make food?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q13', 'A')"><span class="option-letter">A</span> Oxygen</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q13', 'B')"><span class="option-letter">B</span> Nitrogen</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q13', 'C')"><span class="option-letter">C</span> Carbon dioxide</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q13', 'D')"><span class="option-letter">D</span> Hydrogen</button>
+                </div>
+                <details onclick="onReveal('q13')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: C</strong>
+                        Plants use carbon dioxide, water, and sunlight to make glucose during photosynthesis.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 14 -->
+            <div class="question-card" id="q14" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 14</span></div>
+                <h3 class="question-title">14. Which element makes up most of the Sun?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q14', 'A')"><span class="option-letter">A</span> Iron</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q14', 'B')"><span class="option-letter">B</span> Hydrogen</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q14', 'C')"><span class="option-letter">C</span> Carbon</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q14', 'D')"><span class="option-letter">D</span> Oxygen</button>
+                </div>
+                <details onclick="onReveal('q14')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        The Sun is roughly 73% hydrogen, which acts as fuel for nuclear fusion.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 15 -->
+            <div class="question-card" id="q15" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 15</span></div>
+                <h3 class="question-title">15. Why can't you normally see the individual particles that make up water?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q15', 'A')"><span class="option-letter">A</span> They are too small to see with our eyes</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q15', 'B')"><span class="option-letter">B</span> They are invisible because they have no mass</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q15', 'C')"><span class="option-letter">C</span> They only exist in darkness</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q15', 'D')"><span class="option-letter">D</span> They move faster than light</button>
+                </div>
+                <details onclick="onReveal('q15')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        Water molecules are about 0.27 nanometers wide—millions of times smaller than the human eye can resolve.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 16 -->
+            <div class="question-card" id="q16" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 16</span></div>
+                <h3 class="question-title">16. A scientist adds a few drops of blue litmus solution to a liquid. It turns red. What does this tell the scientist?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q16', 'A')"><span class="option-letter">A</span> The liquid is acidic</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q16', 'B')"><span class="option-letter">B</span> The liquid is neutral</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q16', 'C')"><span class="option-letter">C</span> The liquid is always poisonous</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q16', 'D')"><span class="option-letter">D</span> The liquid contains oxygen</button>
+                </div>
+                <details onclick="onReveal('q16')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        Blue litmus turns red when exposed to acids (pH < 7).
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 17 -->
+            <div class="question-card" id="q17" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 17</span></div>
+                <h3 class="question-title">17. Why is carbon monoxide especially dangerous?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q17', 'A')"><span class="option-letter">A</span> It has a very strong smell</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q17', 'B')"><span class="option-letter">B</span> It can prevent blood from carrying oxygen properly</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q17', 'C')"><span class="option-letter">C</span> It immediately freezes the lungs</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q17', 'D')"><span class="option-letter">D</span> It turns into carbon dioxide inside the stomach</button>
+                </div>
+                <details onclick="onReveal('q17')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Carbon monoxide binds to hemoglobin 200 times stronger than oxygen, choking cells of oxygen.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 18 -->
+            <div class="question-card" id="q18" data-correct="C">
+                <div class="card-header-badge"><span>⚡ QUESTION 18</span></div>
+                <h3 class="question-title">18. Which of these materials is made mainly from a chemical element rather than being a mixture?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q18', 'A')"><span class="option-letter">A</span> Air</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q18', 'B')"><span class="option-letter">B</span> Brass</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q18', 'C')"><span class="option-letter">C</span> Oxygen gas</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q18', 'D')"><span class="option-letter">D</span> Milk</button>
+                </div>
+                <details onclick="onReveal('q18')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: C</strong>
+                        Oxygen gas consists solely of oxygen atoms (O₂), whereas air, brass, and milk are mixtures.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 19 -->
+            <div class="question-card" id="q19" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 19</span></div>
+                <h3 class="question-title">19. What makes helium balloons float upward?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q19', 'A')"><span class="option-letter">A</span> Helium is heavier than air</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q19', 'B')"><span class="option-letter">B</span> Helium is less dense than the surrounding air</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q19', 'C')"><span class="option-letter">C</span> Helium is magnetic</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q19', 'D')"><span class="option-letter">D</span> Helium produces oxygen</button>
+                </div>
+                <details onclick="onReveal('q19')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Because helium is lighter and less dense than nitrogen/oxygen in air, buoyancy pushes it upward.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 20 -->
+            <div class="question-card" id="q20" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 20</span></div>
+                <h3 class="question-title">20. Why does an onion make your eyes water when you cut it?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q20', 'A')"><span class="option-letter">A</span> It releases irritating sulfur-containing chemicals</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q20', 'B')"><span class="option-letter">B</span> It releases tiny pieces of glass</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q20', 'C')"><span class="option-letter">C</span> It increases the temperature of your eyes</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q20', 'D')"><span class="option-letter">D</span> It removes oxygen from the air</button>
+                </div>
+                <details onclick="onReveal('q20')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        Cutting onions releases syn-propanethial-S-oxide, a sulfur compound that stimulates tear glands.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 21 -->
+            <div class="question-card" id="q21" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 21</span></div>
+                <h3 class="question-title">21. Which substance is commonly used to remove the acidity of an ant bite?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q21', 'A')"><span class="option-letter">A</span> Baking soda</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q21', 'B')"><span class="option-letter">B</span> Vinegar</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q21', 'C')"><span class="option-letter">C</span> Lemon juice</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q21', 'D')"><span class="option-letter">D</span> Carbonated water</button>
+                </div>
+                <details onclick="onReveal('q21')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        Ant bites inject formic acid. Mildly basic baking soda neutralizes the acid and reduces sting.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 22 -->
+            <div class="question-card" id="q22" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 22</span></div>
+                <h3 class="question-title">22. What is special about a superconductor?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q22', 'A')"><span class="option-letter">A</span> It can conduct electricity with almost zero electrical resistance</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q22', 'B')"><span class="option-letter">B</span> It can produce unlimited electricity</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q22', 'C')"><span class="option-letter">C</span> It cannot conduct electricity at all</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q22', 'D')"><span class="option-letter">D</span> It always becomes hotter when electricity passes through it</button>
+                </div>
+                <details onclick="onReveal('q22')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        At extremely cold temperatures, superconductors drop to zero electrical resistance.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 23 -->
+            <div class="question-card" id="q23" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 23</span></div>
+                <h3 class="question-title">23. Why is water called H₂O?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q23', 'A')"><span class="option-letter">A</span> It contains two hydrogen atoms and one oxygen atom in each molecule</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q23', 'B')"><span class="option-letter">B</span> It contains two oxygen atoms and one hydrogen atom</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q23', 'C')"><span class="option-letter">C</span> It contains hydrogen and oxygen in equal amounts</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q23', 'D')"><span class="option-letter">D</span> It contains two types of oxygen</button>
+                </div>
+                <details onclick="onReveal('q23')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        H₂O stands for 2 Hydrogen (H) atoms bonded to 1 Oxygen (O) atom.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 24 -->
+            <div class="question-card" id="q24" data-correct="A">
+                <div class="card-header-badge"><span>⚡ QUESTION 24</span></div>
+                <h3 class="question-title">24. Which of these can change color to help identify whether a solution is acidic or basic?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q24', 'A')"><span class="option-letter">A</span> Indicator</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q24', 'B')"><span class="option-letter">B</span> Catalyst</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q24', 'C')"><span class="option-letter">C</span> Solvent</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q24', 'D')"><span class="option-letter">D</span> Metal</button>
+                </div>
+                <details onclick="onReveal('q24')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: A</strong>
+                        pH indicators (like litmus paper or phenolphthalein) change color depending on acidity or alkalinity.
+                    </div>
+                </details>
+            </div>
+
+            <!-- Question 25 -->
+            <div class="question-card" id="q25" data-correct="B">
+                <div class="card-header-badge"><span>⚡ QUESTION 25</span></div>
+                <h3 class="question-title">25. Why can a tiny amount of some chemicals have a huge effect on the human body?</h3>
+                <div class="options-list">
+                    <button class="option-btn" onclick="selectOption(this, 'q25', 'A')"><span class="option-letter">A</span> Every chemical is poisonous</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q25', 'B')"><span class="option-letter">B</span> Some chemicals can interact with specific receptors in our cells</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q25', 'C')"><span class="option-letter">C</span> Small chemicals are always radioactive</button>
+                    <button class="option-btn" onclick="selectOption(this, 'q25', 'D')"><span class="option-letter">D</span> Chemicals become heavier inside the body</button>
+                </div>
+                <details onclick="onReveal('q25')">
+                    <summary>Reveal Answer & Explanation</summary>
+                    <div class="answer-box">
+                        <strong>✓ Correct Answer: B</strong>
+                        Cells have highly sensitive molecular receptors. Even trace amounts of hormones or toxins can trigger massive cascade effects.
+                    </div>
+                </details>
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <footer>
+            <p>&copy; 2026 <strong>Badrinath N</strong>. All Rights Reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Interactive Scripting -->
+    <script>
+        // Store user selections and reveals
+        const state = {
+            selections: {},
+            revealed: new Set()
+        };
+
+        // Sound Effects generator (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function playSound(freq, type = 'sine') {
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.15);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.15);
+            } catch(e) {}
+        }
+
+        // Generate Quick Jumper Grid
+        const grid = document.getElementById('jumper-grid');
+        for (let i = 1; i <= 25; i++) {
+            const dot = document.createElement('a');
+            dot.className = 'q-dot';
+            dot.id = `dot-${i}`;
+            dot.innerText = i;
+            dot.href = `#q${i}`;
+            grid.appendChild(dot);
+        }
+
+        // Handle Option Click
+        function selectOption(btn, qId, letter) {
+            playSound(400);
+            const parent = btn.closest('.options-list');
+            parent.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            state.selections[qId] = letter;
+        }
+
+        // Handle Answer Reveal
+        function onReveal(qId) {
+            playSound(600, 'triangle');
+            const card = document.getElementById(qId);
+            const correctLetter = card.getAttribute('data-correct');
+            const selectedLetter = state.selections[qId];
+
+            const options = card.querySelectorAll('.option-btn');
+            options.forEach(btn => {
+                const text = btn.innerText.trim();
+                const optionLetter = text.charAt(0);
+
+                if (optionLetter === correctLetter) {
+                    btn.classList.add('correct-highlight');
+                } else if (optionLetter === selectedLetter && selectedLetter !== correctLetter) {
+                    btn.classList.add('wrong-highlight');
+                }
+            });
+
+            if (!state.revealed.has(qId)) {
+                state.revealed.add(qId);
+                const qNum = qId.replace('q', '');
+                document.getElementById(`dot-${qNum}`).classList.add('answered');
+                updateProgress();
+            }
+        }
+
+        function updateProgress() {
+            const count = state.revealed.size;
+            document.getElementById('score-counter').innerText = `Revealed: ${count} / 25`;
+            document.getElementById('progress-bar').style.width = `${(count / 25) * 100}%`;
+        }
+
+        /* Particles Background Canvas */
+        const canvas = document.getElementById('particle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 2 + 1;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 242, 254, 0.3)';
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 45; i++) particles.push(new Particle());
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, index) => {
+                p.update();
+                p.draw();
+                for (let j = index + 1; j < particles.length; j++) {
+                    const p2 = particles[j];
+                    const dist = Math.hypot(p.x - p2.x, p.y - p2.y);
+                    if (dist < 120) {
+                        ctx.beginPath();
+                        ctx.moveTo(p.x, p.y);
+                        ctx.lineTo(p2.x, p2.y);
+                        ctx.strokeStyle = `rgba(0, 242, 254, ${0.15 - dist / 1200})`;
+                        ctx.stroke();
+                    }
+                }
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+
+</body>
+</html>
